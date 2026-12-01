@@ -18,7 +18,7 @@ func ConfigFromEnv() Config {
 	return Config{
 		RedisAddr:  getenv("REDDIS_ADDR", "localhost:6379"),
 		ServerAddr: getenv("SERVER_ADDR", ":3100"),
-		PodAddr:    getenv("POD_ADDR", "localhost3100"),
+		PodAddr:    getenv("POD_ADDR", "localhost:3100"),
 		PodKeyTTL:  getenvDuration("POD_KEY_TTL", 10*time.Second),
 		MaxMatches: getenvInt("MAX_MATCHES", 10),
 	}
