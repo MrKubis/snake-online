@@ -12,6 +12,8 @@ type Match struct {
 	Players   []string
 	StartedAt time.Time
 
+	ready chan string // playerIds channel telling who is ready
+
 	connections map[string]*PlayerConn
 	inputs      chan Input
 }
@@ -48,13 +50,30 @@ func parseMatch(message redis.XMessage) (*Match, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Match{
-		Id:        id,
-		Players:   []string{p1, p2},
-		StartedAt: time.Now(),
-	}, nil
+	return newMatch(id, p1, p2), nil
+}
+
+func newMatch(id string, p1 string, p2 string) *Match {
+	m := &Match{
+		Id:          id,
+		Players:     []string{p1, p2},
+		StartedAt:   time.Now(),
+		connections: make(map[string]*PlayerConn),
+		inputs:      make(chan Input, 64),
+		ready:       make(chan string, 2),
+	}
+
+	for _, p := range m.Players {
+		m.connections[p] = &PlayerConn{
+			ID:   p,
+			send: make(chan []byte, 16),
+		}
+	}
+	return m
 }
 
 func (m *Match) applyInput(input Input) {
+}
 
+func (m *Match) update() {
 }

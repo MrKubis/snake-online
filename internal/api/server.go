@@ -81,6 +81,7 @@ func NewServer(cfg Config) (*Server, error) {
 	return &Server{
 		rdb:       rdb,
 		jwtSecret: []byte(cfg.JWTSecret),
+		hub:       NewHub(),
 	}, nil
 }
 

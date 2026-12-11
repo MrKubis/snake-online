@@ -2,6 +2,7 @@ package gameservice
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -88,7 +89,6 @@ func (gs *GameService) readNew(ctx context.Context, count int) {
 		Count:    int64(count),
 		Block:    time.Second,
 	}).Result()
-
 	if err != nil {
 		if errors.Is(err, redis.Nil) || ctx.Err() != nil {
 			return
@@ -124,7 +124,6 @@ func (gs *GameService) handleEntry(ctx context.Context, message redis.XMessage) 
 		}
 	}()
 	claimed, err := gs.claimMatch(ctx, match.Id)
-
 	if err != nil {
 		slog.Error("SETNX pod key failed", "match_id", match.Id, "error", err)
 		return
@@ -202,7 +201,7 @@ func (gs *GameService) getMatch(id string) *Match {
 
 func (gs *GameService) runMatch(ctx context.Context, m *Match) {
 	slog.Info("Match started", "match_id", m.Id)
-	ticker := time.NewTicker(50 * time.Millisecond)
+	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
 
 	for {
@@ -213,16 +212,25 @@ func (gs *GameService) runMatch(ctx context.Context, m *Match) {
 		case input := <-m.inputs:
 			m.applyInput(input)
 		case <-ticker.C:
-			slog.Info("update match")
+			m.update()
 			// update game here
 			// perform game logic
 			// notify players
-			gs.notifyPlayers(ctx, m)
-
+			m.broadcast([]byte("sup"))
 		}
 	}
 }
 
 func (gs *GameService) notifyPlayers(ctx context.Context, match *Match) error {
+	payload, _ := json.Marshal(map[string]any{
+		"type":    "match_found",
+		"payload": map[string]string{"match_id": match.Id},
+	})
+
+	for _, p := range match.Players {
+		if err := gs.rdb.Publish(ctx, "player:"+p, payload).Err(); err != nil {
+			return err
+		}
+	}
 	return nil
 }

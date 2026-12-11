@@ -60,6 +60,12 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 
+	matchCh, ok := s.hub.Register(playerId)
+	if !ok {
+		closeWith(conn, websocket.ClosePolicyViolation, "already connected")
+	}
+	defer s.hub.Unregister(playerId, matchCh)
+
 	joined, err := s.JoinQueue(r.Context(), playerId)
 	if err != nil {
 		slog.Error("join queue failed", "player_id", playerId, "err", err)
@@ -87,7 +93,6 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		defer c()
 
 		err := s.Heartbeat(heartbeatContext, playerId)
-
 		if err != nil {
 			slog.Error("Heartbeat failed", "player_id", playerId)
 			return err
@@ -122,6 +127,13 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeWait)); err != nil {
 				return
 			}
+		case payload := <-matchCh:
+			conn.SetReadDeadline(time.Now().Add(writeWait))
+			if err := conn.WriteMessage(websocket.TextMessage, []byte(payload)); err != nil {
+				return
+			}
+			closeWith(conn, websocket.CloseNormalClosure, "match found")
+			return
 		}
 	}
 }
