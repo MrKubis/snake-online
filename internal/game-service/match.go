@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	snakegame "github.com/MrKubis/snake-online/internal/game"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -16,6 +17,8 @@ type Match struct {
 
 	connections map[string]*PlayerConn
 	inputs      chan Input
+
+	Game *snakegame.Game
 }
 
 func (m *Match) broadcast(message []byte) {
@@ -72,8 +75,12 @@ func newMatch(id string, p1 string, p2 string) *Match {
 	return m
 }
 
-func (m *Match) applyInput(input Input) {
+func (m *Match) Start() {
+	m.Game = snakegame.NewGame(30, 30, len(m.Players))
+}
+func (m *Match) ApplyInput(input Input) {
 }
 
-func (m *Match) update() {
+func (m *Match) Update() {
+	m.Game.Update()
 }

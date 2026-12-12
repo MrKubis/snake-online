@@ -204,16 +204,19 @@ func (gs *GameService) runMatch(ctx context.Context, m *Match) {
 	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
 
+	m.Start()
+
 	for {
 		select {
 		case <-ctx.Done():
 			slog.Info("Match interrupted", "match_id", m.Id)
 			return
 		case input := <-m.inputs:
-			m.applyInput(input)
+			m.ApplyInput(input)
 		case <-ticker.C:
-			m.update()
+			m.Update()
 			// update game here
+
 			// perform game logic
 			// notify players
 			m.broadcast([]byte("sup"))
