@@ -219,6 +219,7 @@ func (gs *GameService) runMatch(ctx context.Context, m *Match) {
 
 			// perform game logic
 			// notify players
+			m.broadcast(m.Game.ToMessage())
 			m.broadcast([]byte("sup"))
 		}
 	}

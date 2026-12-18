@@ -134,3 +134,8 @@ func setupBoard(width int, height int, fruitCount int) [][]BoardTile {
 
 	return board
 }
+
+func (g *Game) ToMessage() []byte {
+	// return json with 2d table of board
+	return []byte("test")
+}
